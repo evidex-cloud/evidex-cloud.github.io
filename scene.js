@@ -30,7 +30,13 @@ const probe = document.createElement('div');
 probe.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:100vh;height:100lvh;visibility:hidden;pointer-events:none';
 document.body.appendChild(probe);
 let CW = innerWidth, CH = Math.max(innerHeight, probe.offsetHeight || 0);
-const DPR = Math.min(devicePixelRatio || 1, LOW ? 1.5 : 1.75);
+// Desktop renders the 3D layer at up to 1.25x (was 1.75x): side by side with 1.5x the glow-and-stardust scene looks the same,
+// and every pass (scene, bloom, output) gets ~30% fewer pixels. Phones keep 1.5x. ?dpr=1.5 forces a ratio (debug).
+const DPR_MAX = Q.has('dpr') ? +Q.get('dpr') : Math.min(devicePixelRatio || 1, LOW ? 1.5 : 1.25);
+// Desktop only: if the machine can't hold ~45 fps, render the 3D layer at a lower pixel ratio (down to 1.0) and step back up
+// when there is headroom. The scene is glow and stardust, so the drop is barely visible; phones keep their fixed setting.
+const DPR_MIN = LOW ? DPR_MAX : Math.min(DPR_MAX, 1);
+let DPR = DPR_MAX;
 renderer.setPixelRatio(DPR);
 renderer.setSize(CW, CH, false);
 renderer.toneMapping = THREE.NeutralToneMapping;
@@ -418,6 +424,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3();
 const orbById = (id) => orbs.find((o) => o.id === id);
 const heroStage = () => document.querySelector('.hero-stage');
+let heroMid = null; // page y of the hero stage's centre, refreshed in measure()
 
 function riverShot(u) {
   const p = riverPos(u), ahead = riverPos(u + 0.012), T = ahead.sub(p).normalize();
@@ -431,8 +438,7 @@ function shotFor(name, time) {
   switch (name) {
     case 'hero': {
       const d = m ? 25 : 17;
-      let sy = 0; const el = heroStage();
-      if (el) { const r = el.getBoundingClientRect(); sy = (CH / 2 - (r.top + r.height / 2)) / CH; }
+      const sy = heroMid == null ? 0 : (CH / 2 - (heroMid - SY())) / CH;
       return { pos: V(0, MARK_Y + (m ? 3.6 : 2.6), d), target: V(0, MARK_Y, 0), sx: 0, sy };
     }
     case 'rise': return { pos: V(0, m ? 17 : 12, m ? 20 : 15), target: V(0, -1.2, 0), sx: 0, sy: m ? 0.3 : 0.27 };
@@ -459,6 +465,8 @@ function measure() {
     const at = Math.min(maxS, Math.max(0, top + r.height / 2 - vh / 2));
     return { name: el.dataset.shot, at };
   }).sort((a, b) => a.at - b.at);
+  const hs = heroStage();
+  if (hs) { const r = hs.getBoundingClientRect(); heroMid = r.top + SY() + r.height / 2; }
 }
 window.addEventListener('dl:layout', () => requestAnimationFrame(measure));
 if ('ResizeObserver' in window) new ResizeObserver(() => measure()).observe(document.body);
@@ -544,6 +552,7 @@ function applySize(force) {
   if (force || w !== CW || h !== CH) {
     CW = w; CH = h;
     renderer.setPixelRatio(DPR); renderer.setSize(w, h, false);
+    scene.userData.stars.mat.uniforms.uPR.value = DPR;
     if (composer) { composer.setPixelRatio(DPR); composer.setSize(w, h); bloom.setSize(w, h); }
     camera.aspect = w / h; camera.fov = w / h < 0.8 ? 62 : 50; camera.updateProjectionMatrix();
     const s = (h * DPR * 0.5) / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
@@ -557,10 +566,53 @@ applySize(true);
 
 const clock = new THREE.Clock();
 const t0 = performance.now() / 1000;
-let frame = 0, lastHover = 0;
+let frame = 0, lastHover = 0, lastDraw = 0;
+const scrim = document.getElementById('scrim');
+let lastScroll = 0, lastInput = 0;
+window.addEventListener('scroll', () => { lastScroll = lastInput = performance.now(); }, { passive: true });
+['pointermove', 'pointerdown', 'wheel', 'keydown'].forEach((t) => window.addEventListener(t, () => { lastInput = performance.now(); }, { passive: true }));
+// adaptive resolution (desktop): look at the median time between drawn frames in ~1.5 s windows. Only sustained slowness
+// (two slow windows in a row, after the intro) lowers the ratio, so a scroll jump or a busy moment doesn't.
+const adapt = { gaps: [], bad: 0, good: 0, cool: 0 };
+function adaptResolution(gap, time) {
+  if (LOW || DPR_MAX <= DPR_MIN || time < 8 || Q.has('snap')) return;
+  adapt.gaps.push(gap);
+  if (adapt.gaps.length < 90) return;
+  const med = adapt.gaps.sort((a, b) => a - b)[45]; adapt.gaps.length = 0;
+  if (time < adapt.cool) return;
+  if (med > 22) { adapt.good = 0; if (++adapt.bad >= 2 && DPR > DPR_MIN) { DPR = Math.max(DPR_MIN, +(DPR - 0.25).toFixed(2)); adapt.bad = 0; adapt.cool = time + 4; applySize(true); } }
+  else if (med < 17.5) { adapt.bad = 0; if (++adapt.good >= 4 && DPR < DPR_MAX) { DPR = Math.min(DPR_MAX, +(DPR + 0.25).toFixed(2)); adapt.good = 0; adapt.cool = time + 6; applySize(true); } }
+  else { adapt.bad = 0; adapt.good = 0; }
+}
 const up = V(0, 1, 0), right = new THREE.Vector3(), fwd = new THREE.Vector3();
 
-function tick() {
+// screen refresh: median rAF interval over the first ~40 frames. The 60 fps cap only applies to clearly faster screens
+// (120/144 Hz); on a 60 Hz screen any cap would turn timing jitter into skipped frames.
+const vsync = { gaps: [], fast: false, last: 0 };
+function sampleVsync(now) {
+  if (vsync.gaps.length >= 40) return;
+  if (vsync.last && now - vsync.last < 100) vsync.gaps.push(now - vsync.last);
+  vsync.last = now;
+  if (vsync.gaps.length === 40) vsync.fast = vsync.gaps.slice().sort((a, b) => a - b)[20] < 12;
+}
+// Paced frames sleep on a timer until the next one is due, then wait for the screen refresh (no rAF spinning at 240 Hz).
+function schedule(interval, paced) {
+  const wait = paced ? lastDraw + interval - performance.now() - 2 : 0;
+  if (wait > 1) setTimeout(() => requestAnimationFrame(tick), wait); else requestAnimationFrame(tick);
+}
+function tick(now) {
+  // At most ~60 drawn frames a second on fast screens (a 240 Hz laptop panel would otherwise redraw the whole scene and its
+  // bloom up to 240 times a second). Behind the darkened content sections (scrim on: course grid, stats, how-it-works) the
+  // world is only a slow backdrop, so while the page is still it is drawn at ~30 fps; any scroll restores the full rate.
+  // The same 30 fps applies anywhere after 8 s without mouse, wheel or keyboard input (the scene is slow ambient motion then).
+  // Desktop only: phones keep their full frame rate (the owner chose full mobile quality over savings).
+  sampleVsync(now);
+  const calm = !LOW && frame > 3 && ((scrim && scrim.style.opacity === '1' && now - lastScroll > 600) || now - lastInput > 8000);
+  const paced = !LOW && frame > 3 && (calm || vsync.fast);
+  const interval = calm ? 1000 / 30 : 1000 / 60, gap = now - lastDraw;
+  if (paced && gap < interval - 1.5) { schedule(interval, true); return; }
+  if (frame > 3 && !calm && gap < 250) adaptResolution(gap, (now / 1000) - t0); // big gaps = tab was hidden, not slowness
+  lastDraw = paced && gap > interval && gap < 2 * interval ? now - (gap - interval) : now;
   const dt = Math.min(clock.getDelta(), 0.05);
   const time = performance.now() / 1000 - t0;
 
@@ -632,7 +684,7 @@ function tick() {
   if (!coarse && time - lastHover > 0.06) { updateHover(); lastHover = time; }
   if (composer) composer.render(); else renderer.render(scene, camera);
   if (frame === 3) window.dispatchEvent(new CustomEvent('dl:ready'));
-  frame++;
-  requestAnimationFrame(tick);
+  frame++; window.__dlFrames = frame; window.__dlDPR = DPR; // read by performance probes
+  schedule(interval, paced);
 }
 requestAnimationFrame(tick);

@@ -137,7 +137,7 @@ body.ready .loader{opacity:0;visibility:hidden}
 
 /* ---------- buttons ---------- */
 .btn{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px;border-radius:14px;font-weight:500;font-size:.95rem;white-space:nowrap;
-  transition:transform .35s var(--ease), background .25s, box-shadow .35s, color .25s;will-change:transform}
+  transition:transform .35s var(--ease), background .25s, box-shadow .35s, color .25s}
 .btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .35s var(--ease)}
 .btn:hover svg{transform:translate(2px,-2px)}
 .btn-white{background:var(--paper);color:var(--ink);box-shadow:0 10px 30px -12px rgba(242,242,240,.5)}
@@ -291,18 +291,23 @@ body.ready .loader{opacity:0;visibility:hidden}
 .sec-head{margin-bottom:clamp(36px,6vh,60px)}
 .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;perspective:1400px}
 .pcard{--c:#fff;--rx:0deg;--ry:0deg;--gx:50%;--gy:0%;position:relative;display:flex;flex-direction:column;min-height:320px;padding:22px;border-radius:24px;overflow:hidden;isolation:isolate;
-  transform-style:preserve-3d;transform:rotateX(var(--rx)) rotateY(var(--ry));transition:transform .5s var(--ease), box-shadow .5s var(--ease), border-color .4s;
+  transform:none;transition:transform .5s var(--ease), box-shadow .5s var(--ease), border-color .4s;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.12), 0 30px 70px -40px rgba(var(--c-rgb),.5)}
 .pcard.tilting{transition:transform .08s linear, box-shadow .5s var(--ease)}
+/* 3D tilt only while the pointer is over the grid: at rest the cards are flat, so the page doesn't keep ~60 extra 3D layers
+   (each re-blurring the moving 3D background every frame) alive while nobody is touching them */
+.cards:hover .pcard{transform-style:preserve-3d;transform:rotateX(var(--rx)) rotateY(var(--ry))}
 .pcard:hover{border-color:rgba(var(--c-rgb),.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.18), 0 40px 90px -36px rgba(var(--c-rgb),.75)}
 .pcard::before{content:"";position:absolute;z-index:-1;width:260px;height:260px;right:-90px;top:-110px;border-radius:50%;
-  background:radial-gradient(circle, rgba(var(--c-rgb),.55), transparent 65%);filter:blur(10px);animation:breathe 7s ease-in-out infinite;animation-delay:var(--dl,0s)}
+  background:radial-gradient(circle, rgba(var(--c-rgb),.5), rgba(var(--c-rgb),.22) 32%, rgba(var(--c-rgb),.06) 55%, transparent 70%);animation:breathe 7s ease-in-out infinite;animation-delay:var(--dl,0s)}
 .pcard::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .4s;
   background:radial-gradient(420px circle at var(--gx) var(--gy), rgba(255,255,255,.14), transparent 45%)}
 .pcard:hover::after{opacity:1}
 @keyframes breathe{50%{transform:translate(-24px,18px) scale(1.15);opacity:.75}}
-.pcard > *{transform:translateZ(30px)}
-.p-glyph{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;color:var(--c);background:rgba(var(--c-rgb),.14);border:1px solid rgba(var(--c-rgb),.35);transform:translateZ(60px)}
+.pcard > *{transition:transform .4s var(--ease)}
+.pcard:hover > *{transform:translateZ(30px)}
+.p-glyph{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;color:var(--c);background:rgba(var(--c-rgb),.14);border:1px solid rgba(var(--c-rgb),.35);transition:transform .4s var(--ease)}
+.pcard:hover .p-glyph{transform:translateZ(60px)}
 .p-glyph svg,.g-svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .p-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .p-subj{font-family:var(--mono);font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--c);text-align:right;max-width:60%}
