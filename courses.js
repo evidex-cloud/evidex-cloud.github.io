@@ -143,6 +143,22 @@ window.PATHS = {
       keywords: 'crypto blockchain web3 ethereum eth evm solidity smart contract erc-20 erc-721 token nft wallet seed phrase gas eip-1559 foundry deploy l2 rollup layer 2 base arbitrum optimism blob solana xrp tron zcash hyperliquid chainlink near cosmos polkadot consensus proof of stake defi amm uniswap lending aave oracle perps mev stablecoin usdc tokenomics airdrop dao governance prediction market polymarket zk zero knowledge snark stark privacy bridge restaking account abstraction eip-7702 ai agents regulation 加密 区块链 以太坊 智能合约 代币 钱包 助记词 燃料费 二层 卷叠 共识 权益证明 去中心化金融 预言机 稳定币 代币经济 空投 治理 预测市场 零知识 隐私 跨链桥 账户抽象 监管 bitcoin btc onchain 比特币 链上',
       url: 'https://evidex-cloud.github.io/droplet-labs-crypto-path/',
       glyph: '<path d="M12 2.5 5.5 12.2 12 16l6.5-3.8Z"/><path d="M5.5 13.8 12 21.5l6.5-7.7L12 17.6Z"/><path d="M12 2.5V16"/>'
+    },
+    {
+      id: 'ai',
+      color: '#FF6F61',
+      name: { en: 'AI Path', zh: 'AI 通识之路' },
+      subject: { en: 'How AI works, Dec 2026', zh: 'AI 通识（2026 版）' },
+      line: {
+        en: 'From one neuron to reasoning models and agents that get work done, then the frontier: world models, compute, AI improving AI, safety and society.',
+        zh: '从一个神经元讲到会推理的大模型、会干活的智能体，再到前沿：世界模型、算力、AI 改进 AI、安全与社会。'
+      },
+      ask: { en: 'Understand how AI really works', zh: '真正看懂 AI 是怎么回事' },
+      stages: 12, lessons: 59, demos: 141,
+      tags: { en: ['Transformers', 'Reasoning RL', 'Agents · harness', 'Safety · RSI'], zh: ['Transformer', '推理与强化学习', '智能体 · 外壳程序', '安全 · RSI'] },
+      keywords: 'ai artificial intelligence machine learning deep learning neural network neuron gradient descent backpropagation transformer attention embeddings tokens llm large language model gpt claude gemini deepseek qwen pretraining post-training rlhf reinforcement learning reasoning scaling laws interpretability hallucination prompt context engineering rag retrieval tool calling agent agents harness mcp skills computer use evals prompt injection local models diffusion image generation video world model multimodal robotics embodied vla open weights inference compute gpu energy rsi recursive self-improvement agi alignment safety governance eu ai act jobs work 人工智能 机器学习 深度学习 神经网络 神经元 梯度下降 反向传播 注意力 嵌入向量 大模型 预训练 后训练 强化学习 推理 规模定律 可解释性 幻觉 提示词 上下文工程 检索 工具调用 智能体 外壳程序 评估 提示词注入 本地模型 扩散模型 图像生成 视频 世界模型 多模态 机器人 具身智能 开放权重 算力 芯片 能源 递归自我改进 通用人工智能 对齐 安全 治理 监管 工作',
+      url: 'https://evidex-cloud.github.io/droplet-labs-ai-path/',
+      glyph: '<circle cx="5" cy="6" r="1.8"/><circle cx="5" cy="12" r="1.8"/><circle cx="5" cy="18" r="1.8"/><circle cx="17.5" cy="12" r="2.6"/><path d="M6.7 6.8 15.2 11M6.8 12h8.1M6.7 17.2l8.5-4.2M20.1 12h1.9"/>'
     }
   ]
 };
@@ -154,7 +170,7 @@ window.COPY = {
     hero: {
       kicker: '{count} free courses · {lessons} lessons · EN / 中文',
       title: '{N} paths into *the new economy.*',
-      sub: 'Free, bilingual, hands-on courses from Droplet Labs. Money, finance, markets, strategy, assets, crypto and AI agents, taken from zero to deep.',
+      sub: 'Free, bilingual, hands-on courses from Droplet Labs. Money, finance, markets, strategy, assets, crypto, AI and AI agents, taken from zero to deep.',
       search: 'Search',
       go: 'Find my path',
       noMatch: 'No path matches "{q}" yet. Try "bitcoin", "auction" or "agents".',
@@ -231,7 +247,7 @@ window.COPY = {
     hero: {
       kicker: '{count} 门免费课程 · {lessons} 节课 · 中文 / EN',
       title: '{N}条路，*通往新经济。*',
-      sub: 'Droplet Labs 出品的免费、双语、可动手的课程。货币、金融、市场、博弈、资产、加密与 AI 智能体，从零走到深处。',
+      sub: 'Droplet Labs 出品的免费、双语、可动手的课程。货币、金融、市场、博弈、资产、加密、AI 与智能体，从零走到深处。',
       search: '搜索',
       go: '找到我的路',
       noMatch: '暂时没有与「{q}」相关的课程。试试「比特币」「拍卖」或「智能体」。',
